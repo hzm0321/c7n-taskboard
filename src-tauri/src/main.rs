@@ -13,7 +13,7 @@ use objc2::{
 #[cfg(target_os = "macos")]
 use objc2_app_kit::{
     NSAlert, NSApplication, NSButton, NSProgressIndicator, NSProgressIndicatorStyle,
-    NSRunningApplication,
+    NSRunningApplication, NSWindowCollectionBehavior, NSFloatingWindowLevel,
 };
 #[cfg(target_os = "macos")]
 use objc2_foundation::{NSObject, NSSize, NSString};
@@ -281,6 +281,12 @@ impl UpdateDialog {
             }
             alert.layout();
             let window = alert.window();
+            // Codex runs in another process and may own the current full-screen Space.
+            window.setCollectionBehavior(
+                NSWindowCollectionBehavior::CanJoinAllSpaces
+                    | NSWindowCollectionBehavior::FullScreenAuxiliary,
+            );
+            window.setLevel(NSFloatingWindowLevel);
             window.center();
             NSApplication::sharedApplication(mtm).activate();
             window.makeKeyAndOrderFront(None);
