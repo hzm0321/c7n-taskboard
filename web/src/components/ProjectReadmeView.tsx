@@ -319,7 +319,7 @@ export function ProjectReadmeView({
 
         <section className="project-readme-section" aria-labelledby="project-guidelines-heading">
           <div className="project-readme-section-header">
-            <h2 id="project-guidelines-heading">{text("项目开发规范", "Development Guidelines")}</h2>
+            <h2 id="project-guidelines-heading">{text("项目规范", "Development Guidelines")}</h2>
           </div>
           {editing ? (
           <div className="issue-description-composer">
@@ -333,7 +333,7 @@ export function ProjectReadmeView({
                 surface: "issue-description",
               }}
               placeholder={text("填写项目架构、编码规范与开发约定…", "Add architecture, coding standards, and development conventions…")}
-              ariaLabel={text("项目开发规范", "Development Guidelines")}
+              ariaLabel={text("项目规范", "Development Guidelines")}
               disabled={saving}
               onChange={setSegments}
               onError={(message) => onError?.(message)}
@@ -356,7 +356,7 @@ export function ProjectReadmeView({
                   referenceTasks={referenceTasks}
                   onOpenTask={onOpenTask}
                 />
-              : text("暂无项目开发规范", "No development guidelines yet")}
+              : text("暂无项目规范", "No development guidelines yet")}
           </div>
         )}
         </section>
