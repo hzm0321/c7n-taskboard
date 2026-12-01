@@ -49,6 +49,7 @@ import { createJiraIntegration } from "./jira-integration.mjs";
 import { createChoerodonConnection } from "./choerodon-connection.mjs";
 import { ProjectSummaryService } from "./project-summary.mjs";
 import { scanProjectSkills } from "./project-skills.mjs";
+import { createPresetSkills } from "./preset-skills.mjs";
 
 const PROJECT_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const execFileAsync = promisify(execFile);
@@ -1718,6 +1719,10 @@ export function createTaskboardServer(options = {}) {
     resolveContext: resolveAiChatContext,
     remoteAppServerFactory: options.remoteAppServerFactory,
   });
+  const presetSkills = createPresetSkills({
+    appServer: aiChat.appServer,
+    rootDirectory: PROJECT_ROOT,
+  });
   const projectSummary = new ProjectSummaryService({
     database,
     codexExecutable: resolved.codexExecutable,
@@ -2390,6 +2395,27 @@ export function createTaskboardServer(options = {}) {
             }
             : {}),
         });
+      }
+
+      if (pathname === "/api/local/preset-skills") {
+        if (request.method !== "GET") return methodNotAllowed(response, ["GET"]);
+        assertNoQuery(url.searchParams, "GET /api/local/preset-skills");
+        return sendJson(response, 200, await presetSkills.get());
+      }
+
+      const presetSkillRoute = pathname.match(/^\/api\/local\/preset-skills\/([^/]+)$/);
+      if (presetSkillRoute) {
+        if (request.method !== "PUT") return methodNotAllowed(response, ["PUT"]);
+        assertNoQuery(url.searchParams, "PUT /api/local/preset-skills/:id");
+        const input = await readJson(request);
+        assertPlainObject(input);
+        assertAllowedKeys(input, new Set(["enabled"]));
+        if (typeof input.enabled !== "boolean") {
+          throw new ApiError(400, "INVALID_FIELD", "'enabled' must be a boolean");
+        }
+        const status = await presetSkills.set(presetSkillRoute[1], input.enabled);
+        aiChat.composerCatalog.invalidate();
+        return sendJson(response, 200, status);
       }
 
       if (pathname === "/api/local/ai/catalog") {

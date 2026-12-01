@@ -365,6 +365,13 @@ export interface ProjectSkill {
   sourceDirectory: string;
 }
 
+type PresetSkillStatus = "enabled" | "disabled" | "external";
+
+export interface PresetSkills {
+  c7nPro: PresetSkillStatus;
+  modernWebGuidance: PresetSkillStatus;
+}
+
 export interface ProjectSkills {
   workspacePath: string | null;
   skills: ProjectSkill[];

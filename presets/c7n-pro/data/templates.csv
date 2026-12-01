@@ -1,0 +1,576 @@
+No,Template_Name,Scenario,Component_Name,Code_Template,Description,Keywords
+1,list-page-basic,"List page with CRUD","${ComponentName}","import React, { useMemo } from 'react';
+import { observer } from 'mobx-react-lite';
+import { DataSet, Table, Button } from 'choerodon-ui/pro';
+import { DataSetProps } from 'choerodon-ui/pro/lib/data-set/DataSet';
+import { Header, Content } from 'components/Page';
+import intl from 'utils/intl';
+
+import { ${ComponentName}DS, FN } from './stores/${ComponentName}DS';
+
+const ${ComponentName}List: React.FC = () => {
+  const ds = useMemo(() => new DataSet(${ComponentName}DS() as DataSetProps), []);
+
+  const handleCreate = () => {
+    // TODO: Open create modal
+  };
+
+  const handleDelete = async () => {
+    if (ds.selected.length === 0) {
+      return;
+    }
+    await ds.delete(ds.selected);
+  };
+
+  return (
+    <>
+      <Header title={intl.get('xxx.title').d('${ComponentName} List')}>
+        <Button icon=\"add\" onClick={handleCreate}>
+          {intl.get('hzero.common.button.create').d('Create')}
+        </Button>
+        <Button icon=\"delete\" onClick={handleDelete}>
+          {intl.get('hzero.common.button.delete').d('Delete')}
+        </Button>
+      </Header>
+      <Content>
+        <Table dataSet={ds} columns={[
+          { name: FN.code, width: 150 },
+          { name: FN.name, width: 200 },
+          { name: FN.description },
+        ]} />
+      </Content>
+    </>
+  );
+};
+
+export default observer(${ComponentName}List);","Basic list page template with observer","list, table, crud, template"
+2,dataset-basic,"DataSet definition","${ComponentName}DS","import { DataSetProps } from 'choerodon-ui/pro/lib/data-set/DataSet';
+import { FieldType } from 'choerodon-ui/pro/lib/data-set/enum';
+import intl from 'utils/intl';
+
+export enum FN {
+  id = 'id',
+  code = 'code',
+  name = 'name',
+  description = 'description',
+  enabledFlag = 'enabledFlag',
+}
+
+export const ${ComponentName}DS = (): DataSetProps => ({
+  autoQuery: true,
+  fields: [
+    { name: FN.id, type: FieldType.number },
+    { name: FN.code, type: FieldType.string, label: intl.get('xxx.code').d('Code'), required: true },
+    { name: FN.name, type: FieldType.string, label: intl.get('xxx.name').d('Name'), required: true },
+    { name: FN.description, type: FieldType.string, label: intl.get('xxx.desc').d('Description') },
+    { name: FN.enabledFlag, type: FieldType.boolean, label: intl.get('hzero.common.status.enable').d('Enabled'), defaultValue: true },
+  ],
+  transport: {
+    read: { url: '/api/xxx', method: 'get' },
+    submit: { url: '/api/xxx', method: 'post' },
+    destroy: { url: '/api/xxx', method: 'delete' },
+  },
+});","Basic DataSet template with enum and DataSetProps","dataset, fields, transport"
+3,modal-form-usemodal,"Form in modal using useModal","${ComponentName}Form","import React, { useMemo, useCallback, useEffect } from 'react';
+import { observer } from 'mobx-react-lite';
+import { DataSet, Form, TextField, useModal, Button } from 'choerodon-ui/pro';
+import { DataSetProps } from 'choerodon-ui/pro/lib/data-set/DataSet';
+import intl from 'utils/intl';
+
+import { ${ComponentName}DS, FN } from './stores/${ComponentName}DS';
+
+interface ${ComponentName}FormProps {
+  modal?: any;
+  record?: any;
+  onSuccess?: () => void;
+}
+
+const ${ComponentName}Form: React.FC<${ComponentName}FormProps> = observer(({ modal, record, onSuccess }) => {
+  const isEdit = !!record;
+  const ds = useMemo(() => {
+    const dataSet = new DataSet(${ComponentName}DS() as DataSetProps);
+    if (record) {
+      dataSet.create(record);
+    }
+    return dataSet;
+  }, [record]);
+
+  const handleOk = useCallback(async () => {
+    const valid = await ds.validate();
+    if (valid) {
+      await ds.submit();
+      onSuccess?.();
+      return true;
+    }
+    return false;
+  }, [ds, onSuccess]);
+
+  useEffect(() => {
+    if (modal) {
+      modal.handleOk(handleOk);
+    }
+  }, [modal, handleOk]);
+
+  return (
+    <Form dataSet={ds} columns={1}>
+      <TextField name={FN.code} disabled={isEdit} />
+      <TextField name={FN.name} />
+      <TextField name={FN.description} />
+    </Form>
+  );
+});
+
+export const open${ComponentName}Form = (record?: any, onSuccess?: () => void) => {
+  const modal = useModal();
+  return modal.open({
+    title: record
+      ? intl.get('hzero.common.button.edit').d('Edit')
+      : intl.get('hzero.common.button.create').d('Create'),
+    children: <${ComponentName}Form record={record} onSuccess={onSuccess} />,
+    destroyOnClose: true,
+  });
+};
+
+export default ${ComponentName}Form;","Modal form template using useModal hook","modal, form, create, edit, useModal"
+4,search-form,"Search form with query","${ComponentName}Search","import React, { useCallback } from 'react';
+import { observer } from 'mobx-react-lite';
+import { Form, TextField, Select, DatePicker, Button, DataSet } from 'choerodon-ui/pro';
+import intl from 'utils/intl';
+
+interface SearchProps {
+  queryDataSet: DataSet;
+  onSearch: () => void;
+  onReset: () => void;
+}
+
+const ${ComponentName}Search: React.FC<SearchProps> = observer(({ queryDataSet, onSearch, onReset }) => {
+  const handleReset = useCallback(() => {
+    queryDataSet.reset();
+    onReset();
+  }, [queryDataSet, onReset]);
+
+  return (
+    <Form dataSet={queryDataSet} columns={4}>
+      <TextField name=\"keyword\" placeholder={intl.get('xxx.search').d('Search...')} />
+      <Select name=\"status\" />
+      <DatePicker name=\"startDate\" />
+      <div>
+        <Button onClick={onSearch} color=\"primary\">
+          {intl.get('hzero.common.button.search').d('Search')}
+        </Button>
+        <Button onClick={handleReset}>
+          {intl.get('hzero.common.button.reset').d('Reset')}
+        </Button>
+      </div>
+    </Form>
+  );
+});
+
+export default ${ComponentName}Search;","Search form template","search, filter, query"
+5,tab-detail,"Tabbed detail page","${ComponentName}Detail","import React, { useMemo } from 'react';
+import { observer } from 'mobx-react-lite';
+import { RouteComponentProps } from 'react-router';
+import { DataSet, Tabs, Descriptions } from 'choerodon-ui/pro';
+import { DataSetProps } from 'choerodon-ui/pro/lib/data-set/DataSet';
+import { Header, Content } from 'components/Page';
+import intl from 'utils/intl';
+
+import { ${ComponentName}DS, FN } from './stores/${ComponentName}DS';
+
+const { TabPane } = Tabs;
+
+interface MatchParams {
+  id: string;
+}
+
+interface ${ComponentName}DetailProps extends RouteComponentProps<MatchParams> {}
+
+const ${ComponentName}Detail: React.FC<${ComponentName}DetailProps> = observer(({ match }) => {
+  const { id } = match.params;
+  const ds = useMemo(() => new DataSet(${ComponentName}DS() as DataSetProps), [id]);
+
+  React.useEffect(() => {
+    ds.query();
+  }, [ds]);
+
+  return (
+    <>
+      <Header title={intl.get('xxx.detail').d('${ComponentName} Detail')} backPath=\"/xxx\" />
+      <Content>
+        <Tabs defaultActiveKey=\"basic\">
+          <TabPane tab={intl.get('xxx.basic').d('Basic Info')} key=\"basic\">
+            <Descriptions dataSet={ds} columns={2}>
+              <Descriptions.Item label={intl.get('xxx.code').d('Code')}>
+                {ds.current?.get(FN.code)}
+              </Descriptions.Item>
+              <Descriptions.Item label={intl.get('xxx.name').d('Name')}>
+                {ds.current?.get(FN.name)}
+              </Descriptions.Item>
+            </Descriptions>
+          </TabPane>
+          <TabPane tab={intl.get('xxx.detail').d('Details')} key=\"detail\">
+            {/* Detail content */}
+          </TabPane>
+        </Tabs>
+      </Content>
+    </>
+  );
+});
+
+export default ${ComponentName}Detail;","Tabbed detail page template","detail, tabs, readonly"
+6,tree-table,"Tree with table","${ComponentName}TreeTable","import React, { useMemo, useCallback } from 'react';
+import { observer } from 'mobx-react-lite';
+import { DataSet, Tree, Table, Row, Col } from 'choerodon-ui/pro';
+import { DataSetProps } from 'choerodon-ui/pro/lib/data-set/DataSet';
+import { Content } from 'components/Page';
+
+import { TreeDS, TableDS } from './stores/${ComponentName}DS';
+
+const ${ComponentName}TreeTable: React.FC = () => {
+  const treeDS = useMemo(() => new DataSet(TreeDS() as DataSetProps), []);
+  const tableDS = useMemo(() => new DataSet(TableDS() as DataSetProps), []);
+
+  const handleSelect = useCallback((keys: string[]) => {
+    if (keys.length > 0) {
+      tableDS.query({ params: { parentId: keys[0] } });
+    }
+  }, [tableDS]);
+
+  React.useEffect(() => {
+    treeDS.query();
+  }, [treeDS]);
+
+  return (
+    <Content>
+      <Row gutter={16}>
+        <Col span={6}>
+          <Tree 
+            dataSet={treeDS} 
+            onSelect={handleSelect}
+          />
+        </Col>
+        <Col span={18}>
+          <Table dataSet={tableDS} />
+        </Col>
+      </Row>
+    </Content>
+  );
+};
+
+export default observer(${ComponentName}TreeTable);","Tree table template","tree, table, hierarchy"
+7,step-form,"Multi-step wizard","${ComponentName}Wizard","import React, { useMemo, useState, useCallback } from 'react';
+import { observer } from 'mobx-react-lite';
+import { DataSet, Steps, Form, Button, TextField } from 'choerodon-ui/pro';
+import { DataSetProps } from 'choerodon-ui/pro/lib/data-set/DataSet';
+import { Header, Content } from 'components/Page';
+import intl from 'utils/intl';
+
+import { ${ComponentName}DS, FN } from './stores/${ComponentName}DS';
+
+const { Step } = Steps;
+
+const ${ComponentName}Wizard: React.FC = () => {
+  const [current, setCurrent] = useState(0);
+  const ds = useMemo(() => new DataSet(${ComponentName}DS() as DataSetProps), []);
+
+  const steps = [
+    { 
+      title: intl.get('xxx.step1').d('Step 1'), 
+      content: (
+        <Form dataSet={ds}>
+          <TextField name={FN.field1} />
+        </Form>
+      ) 
+    },
+    { 
+      title: intl.get('xxx.step2').d('Step 2'), 
+      content: (
+        <Form dataSet={ds}>
+          <TextField name={FN.field2} />
+        </Form>
+      ) 
+    },
+    { 
+      title: intl.get('xxx.step3').d('Step 3'), 
+      content: (
+        <Form dataSet={ds}>
+          <TextField name={FN.field3} />
+        </Form>
+      ) 
+    },
+  ];
+
+  const handleNext = useCallback(async () => {
+    const valid = await ds.validate();
+    if (valid) {
+      setCurrent(prev => prev + 1);
+    }
+  }, [ds]);
+
+  const handlePrev = useCallback(() => {
+    setCurrent(prev => prev - 1);
+  }, []);
+
+  const handleSubmit = useCallback(async () => {
+    const valid = await ds.validate();
+    if (valid) {
+      await ds.submit();
+    }
+  }, [ds]);
+
+  return (
+    <>
+      <Header title={intl.get('xxx.wizard').d('Wizard')} />
+      <Content>
+        <Steps current={current}>
+          {steps.map(step => <Step key={step.title} title={step.title} />)}
+        </Steps>
+        <div style={{ marginTop: 24 }}>{steps[current].content}</div>
+        <div style={{ marginTop: 24 }}>
+          {current > 0 && (
+            <Button onClick={handlePrev}>
+              {intl.get('hzero.common.button.previous').d('Previous')}
+            </Button>
+          )}
+          {current < steps.length - 1 && (
+            <Button onClick={handleNext} color=\"primary\">
+              {intl.get('hzero.common.button.next').d('Next')}
+            </Button>
+          )}
+          {current === steps.length - 1 && (
+            <Button onClick={handleSubmit} color=\"primary\">
+              {intl.get('hzero.common.button.submit').d('Submit')}
+            </Button>
+          )}
+        </div>
+      </Content>
+    </>
+  );
+};
+
+export default observer(${ComponentName}Wizard);","Step wizard template","step, wizard, multi-step"
+8,master-detail,"Master detail split","${ComponentName}MasterDetail","import React, { useMemo, useState, useCallback } from 'react';
+import { observer } from 'mobx-react-lite';
+import { DataSet, Table, Card, Row, Col, Descriptions } from 'choerodon-ui/pro';
+import { DataSetProps } from 'choerodon-ui/pro/lib/data-set/DataSet';
+import { Content } from 'components/Page';
+import intl from 'utils/intl';
+
+import { ${ComponentName}DS, FN } from './stores/${ComponentName}DS';
+
+const ${ComponentName}MasterDetail: React.FC = () => {
+  const listDS = useMemo(() => new DataSet(${ComponentName}DS() as DataSetProps), []);
+  const [selected, setSelected] = useState<any>(null);
+
+  const handleRowClick = useCallback((record: any) => {
+    setSelected(record.toData());
+  }, []);
+
+  React.useEffect(() => {
+    listDS.query();
+  }, [listDS]);
+
+  return (
+    <Content>
+      <Row gutter={16}>
+        <Col span={10}>
+          <Card title={intl.get('xxx.list').d('List')}>
+            <Table 
+              dataSet={listDS} 
+              onRow={({ record }) => ({ onClick: () => handleRowClick(record) })}
+            />
+          </Card>
+        </Col>
+        <Col span={14}>
+          <Card title={intl.get('xxx.detail').d('Detail')}>
+            {selected ? (
+              <Descriptions column={1}>
+                <Descriptions.Item label={intl.get('xxx.code').d('Code')}>
+                  {selected.code}
+                </Descriptions.Item>
+                <Descriptions.Item label={intl.get('xxx.name').d('Name')}>
+                  {selected.name}
+                </Descriptions.Item>
+              </Descriptions>
+            ) : (
+              <div>{intl.get('xxx.pleaseSelect').d('Please select a record')}</div>
+            )}
+          </Card>
+        </Col>
+      </Row>
+    </Content>
+  );
+};
+
+export default observer(${ComponentName}MasterDetail);","Master detail template","master, detail, split"
+9,editable-table,"Inline editable table","${ComponentName}Editable","import React, { useMemo, useCallback } from 'react';
+import { observer } from 'mobx-react-lite';
+import { DataSet, Table, Button } from 'choerodon-ui/pro';
+import { DataSetProps } from 'choerodon-ui/pro/lib/data-set/DataSet';
+import intl from 'utils/intl';
+
+import { ${ComponentName}DS, FN } from './stores/${ComponentName}DS';
+
+const ${ComponentName}Editable: React.FC = () => {
+  const ds = useMemo(() => new DataSet(${ComponentName}DS() as DataSetProps), []);
+
+  const handleSave = useCallback(async () => {
+    const valid = await ds.validate();
+    if (valid) {
+      await ds.submit();
+    }
+  }, [ds]);
+
+  return (
+    <>
+      <Button onClick={handleSave} color=\"primary\">
+        {intl.get('hzero.common.button.save').d('Save')}
+      </Button>
+      <Table 
+        dataSet={ds} 
+        columns={[
+          { name: FN.code, editor: true },
+          { name: FN.name, editor: true },
+          { name: FN.enabledFlag, editor: true },
+        ]}
+      />
+    </>
+  );
+};
+
+export default observer(${ComponentName}Editable);","Editable table template","editable, inline, edit"
+10,upload-form,"Form with file upload","${ComponentName}Upload","import React, { useMemo, useCallback } from 'react';
+import { observer } from 'mobx-react-lite';
+import { DataSet, Form, Upload, Button, TextField } from 'choerodon-ui/pro';
+import { DataSetProps } from 'choerodon-ui/pro/lib/data-set/DataSet';
+import intl from 'utils/intl';
+
+import { ${ComponentName}DS, FN } from './stores/${ComponentName}DS';
+
+const ${ComponentName}Upload: React.FC = () => {
+  const ds = useMemo(() => new DataSet(${ComponentName}DS() as DataSetProps), []);
+
+  const beforeUpload = useCallback((file: File) => {
+    const isLt10M = file.size / 1024 / 1024 < 10;
+    if (!isLt10M) {
+      console.error('File must smaller than 10MB!');
+    }
+    return isLt10M;
+  }, []);
+
+  return (
+    <Form dataSet={ds}>
+      <TextField name={FN.name} />
+      <Upload 
+        action=\"/api/upload\"
+        accept=\".xlsx,.xls\"
+        multiple={false}
+        beforeUpload={beforeUpload}
+        name=\"file\"
+      >
+        <Button icon=\"file_upload\">
+          {intl.get('xxx.upload').d('Upload File')}
+        </Button>
+      </Upload>
+    </Form>
+  );
+};
+
+export default observer(${ComponentName}Upload);","Upload form template","upload, file, form"
+11,route-page,"Page with routing","${ComponentName}Page","import React, { useMemo, useCallback } from 'react';
+import { observer } from 'mobx-react-lite';
+import { useHistory, useParams, useLocation } from 'react-router';
+import { DataSet, Table, Button } from 'choerodon-ui/pro';
+import { DataSetProps } from 'choerodon-ui/pro/lib/data-set/DataSet';
+import { Header, Content } from 'components/Page';
+import intl from 'utils/intl';
+
+import { ${ComponentName}DS } from './stores/${ComponentName}DS';
+
+interface MatchParams {
+  id?: string;
+}
+
+const ${ComponentName}Page: React.FC = () => {
+  const history = useHistory();
+  const { id } = useParams<MatchParams>();
+  const { state: routeState = {} } = useLocation<{ readonly?: boolean }>();
+  
+  const ds = useMemo(() => new DataSet(${ComponentName}DS() as DataSetProps), []);
+
+  const handleBack = useCallback(() => {
+    history.goBack();
+  }, [history]);
+
+  React.useEffect(() => {
+    if (id) {
+      ds.query({ params: { id } });
+    }
+  }, [ds, id]);
+
+  return (
+    <>
+      <Header 
+        title={intl.get('xxx.title').d('${ComponentName}')} 
+        backPath=\"/xxx\"
+        onBack={handleBack}
+      />
+      <Content>
+        <Table dataSet={ds} />
+      </Content>
+    </>
+  );
+};
+
+export default observer(${ComponentName}Page);","Page with routing hooks","route, history, params"
+12,store-page,"Page with MobX store","${ComponentName}Store","import React, { createContext, useContext } from 'react';
+import { useLocalStore } from 'mobx-react-lite';
+import { toJS } from 'mobx';
+import { set, forOwn, isObject } from 'lodash';
+
+interface LocalStoreState {
+  name: string;
+  list: any[];
+  loading: boolean;
+}
+
+export interface ${ComponentName}Store {
+  state: LocalStoreState;
+  setState: (<T extends keyof LocalStoreState>(key: T, value: LocalStoreState[T]) => void) 
+    & (<T extends keyof LocalStoreState>(key: {[k in T]: LocalStoreState[T]}) => void);
+  getState: <T extends keyof LocalStoreState>(key: T, isToJs?: boolean) => LocalStoreState[T];
+}
+
+const Store = createContext<${ComponentName}Store>({} as ${ComponentName}Store);
+
+export function ${ComponentName}StoreProvider(props: { children: React.ReactNode }) {
+  const { children } = props;
+  const store = useLocalStore<${ComponentName}Store>(() => ({
+    state: {
+      name: '',
+      list: [],
+      loading: false,
+    },
+    setState<T extends keyof LocalStoreState>(keys: T | { [k in T]: LocalStoreState[T] }, value?: LocalStoreState[T]) {
+      if (isObject(keys)) {
+        forOwn(keys, (v, k) => {
+          set(store.state, k, v);
+        });
+      } else {
+        set(store.state, keys, value);
+      }
+    },
+    getState(key, isToJs?) {
+      return isToJs ? toJS(store.state[key]) : store.state[key];
+    },
+  }));
+  return <Store.Provider value={store}>{children}</Store.Provider>;
+}
+
+export const use${ComponentName}Store = () => {
+  const store = useContext(Store);
+  if (!store) {
+    throw new Error('You must use ${ComponentName}StoreProvider.');
+  }
+  return store;
+};","MobX store template with Provider","store, mobx, state"

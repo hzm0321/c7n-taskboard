@@ -225,6 +225,9 @@ async function copyApplicationResources() {
   await Promise.all([
     cp(path.join(projectRoot, "server"), path.join(appResources, "server"), { recursive: true }),
     cp(path.join(projectRoot, "shared"), path.join(appResources, "shared"), { recursive: true }),
+    cp(path.join(projectRoot, "presets", "c7n-pro"), path.join(appResources, "presets", "c7n-pro"), {
+      recursive: true,
+    }),
     cp(
       path.join(projectRoot, "node_modules", "smol-toml"),
       path.join(appResources, "node_modules", "smol-toml"),
@@ -246,6 +249,13 @@ async function copyApplicationResources() {
       path.join(appResources, "node_modules", dependency),
       { recursive: true },
     );
+  }
+
+  const guidancePackage = path.join("node_modules", "modern-web-guidance");
+  for (const asset of ["skills/modern-web-guidance", "LICENSE", "THIRD_PARTY_NOTICES"]) {
+    await cp(path.join(projectRoot, guidancePackage, asset), path.join(appResources, guidancePackage, asset), {
+      recursive: true,
+    });
   }
 
   await mkdir(path.join(appResources, "scripts"), { recursive: true });

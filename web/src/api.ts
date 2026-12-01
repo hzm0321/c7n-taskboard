@@ -30,6 +30,7 @@ import type {
   Project,
   ProjectReadme,
   ProjectReadmeAttachment,
+  PresetSkills,
   ProjectSkills,
   ProjectSummary,
   Task,
@@ -497,6 +498,21 @@ export async function listDeviceWorkspaces(signal?: AbortSignal): Promise<Record
     if (error instanceof ApiError && error.code === "LOCAL_COMPANION_REQUIRED") return {};
     throw error;
   }
+}
+
+export function getPresetSkills(signal?: AbortSignal): Promise<PresetSkills> {
+  return request<PresetSkills>("/api/local/preset-skills", { signal });
+}
+
+export function setPresetSkillEnabled<Key extends keyof PresetSkills>(
+  key: Key,
+  enabled: boolean,
+): Promise<Pick<PresetSkills, Key>> {
+  const id = key === "c7nPro" ? "c7n-pro" : "modern-web-guidance";
+  return request<Pick<PresetSkills, Key>>(`/api/local/preset-skills/${id}`, {
+    method: "PUT",
+    body: JSON.stringify({ enabled }),
+  });
 }
 
 export async function listProjectSkills(

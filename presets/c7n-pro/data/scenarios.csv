@@ -1,0 +1,21 @@
+No,Scenario,Description,Recommended_Components,Key_Features,Common_Pattern,Anti_Patterns,Severity
+1,list-page,"Data listing with CRUD operations","Table, Button, DataSet, Pagination, Modal, TextField, Select","pagination, sorting, filtering, row-selection, batch-operations","Header + QueryBar + Table + Modal","Don't use native HTML; Don't skip pagination; Don't forget batch delete",HIGH
+2,form-page,"Data entry form","Form, TextField, Select, DatePicker, NumberField, Button, DataSet","validation, submit, reset, fields","Header + Form + Actions","Don't validate only on submit; Don't forget intl labels",HIGH
+3,detail-page,"Read-only data display","Descriptions, Card, Tabs, Typography, Tag","key-value display, sections, grouping","Header + Card/Tabs + Content","Don't use Form for read-only; Don't overload with data",MEDIUM
+4,modal-form,"Form inside popup dialog","Modal, Form, TextField, Button, DataSet","popup, form, submit, validation","Modal.open + Form + OK/Cancel","Don't reuse old DataSet; Don't forget destroyOnClose",HIGH
+5,search-filter,"Search and filter interface","Form, TextField, Select, DatePicker, Button","query, filter, search, reset","Form(queryDS) + Table(dataSet)","Don't forget reset button; Don't use manual state",HIGH
+6,batch-operations,"Bulk actions on selected items","Table(checkbox), Button, Popconfirm, Modal","row-selection, batch-delete, batch-update","Table + Toolbar + Actions","Don't skip confirmation; Don't forget to refresh table",HIGH
+7,import-export,"Data import and export","Upload, Button, Modal, Progress, Table","upload, download, template, progress","Upload + Template + Results","Don't allow huge files; Don't skip validation",MEDIUM
+8,approval-flow,"Approval workflow","Steps, Timeline, Button, Modal, Card","workflow, approve, reject, process","Steps + Actions + Comment","Don't skip audit log; Don't allow invalid transitions",HIGH
+9,hierarchical-tree,"Tree-based navigation","Tree, Table, Row, Col, DataSet","tree, hierarchy, folder, selection","Tree(left) + Table(right)","Don't reload tree unnecessarily; Don't skip drag-drop",MEDIUM
+10,tabbed-detail,"Multi-section detail view","Tabs, TabPane, Form, Table, Card","sections, panels, grouping","Tabs > TabPane > Content","Don't load all tabs at once; Don't use Form for read-only",MEDIUM
+11,inline-edit,"Edit data in table cells","Table(editable), TextField, Select, Button","inline, cell-edit, quick-edit","Table + EditConfig","Don't skip validation; Don't allow partial saves",HIGH
+12,step-wizard,"Multi-step form wizard","Steps, Form, Button, DataSet","wizard, multi-step, progress","Steps + Form(step1, step2) + Navigation","Don't skip step validation; Don't lose data on back",HIGH
+13,dashboard,"Analytics overview","Card, Row, Col, Icon, Typography, Table","statistics, charts, summary","Grid of StatCards","Don't overload with info; Don't use non-responsive layout",MEDIUM
+14,user-profile,"User account page","Card, Form, Upload, Avatar, Button","profile, settings, avatar","Card + Form + Actions","Don't expose sensitive data; Don't skip confirmation",LOW
+15,notification,"User notifications","Badge, Dropdown, Table, Button, Tabs","alerts, messages, bell","Dropdown(trigger) + Table(content)","Don't poll too often; Don't ignore read status",LOW
+16,audit-trail,"Activity audit log","Table, DatePicker, Select, Descriptions","log, history, track, audit","Filter + Table + Detail","Don't allow deletion; Don't skip date filter",MEDIUM
+17,permission-mgmt,"Access control config","Tree, Transfer, Table, Button, Modal","roles, permissions, authorize","Tree + Transfer/Table","Don't allow self-promotion; Don't skip logging",HIGH
+18,file-management,"File upload and management","Upload, Table, Button, Modal, Icon","files, attachments, documents","Upload + Table + Preview","Don't skip file validation; Don't allow unsafe types",MEDIUM
+19,workflow-design,"Visual process designer","GGEditor, Flow, Toolbar, DetailPanel","graph, nodes, edges, flow","Editor + Panels + Toolbar","Don't skip validation; Don't allow invalid states",HIGH
+20,help-documentation,"Help content viewer","Menu, Card, Markdown, Anchor, Input","help, docs, search","Menu + Content","Don't use complex navigation; Don't skip search",LOW

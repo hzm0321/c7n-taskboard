@@ -15,6 +15,7 @@
 
 .project-skills-header,
 .project-skills-heading,
+.project-preset-skill-heading,
 .project-skill-heading {
   display: flex;
   align-items: center;
@@ -22,6 +23,7 @@
 }
 
 .project-skills-header,
+.project-preset-skill-heading,
 .project-skill-heading {
   justify-content: space-between;
 }
@@ -50,6 +52,22 @@
   height: 30px;
 }
 
+.project-skills-section-title {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.project-skills-project-heading {
+  margin: 24px 0 8px;
+}
+
+.project-preset-skill-state {
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
 .project-skills-workspace {
   margin: 0 0 24px;
   color: var(--text-tertiary);
@@ -68,7 +86,8 @@
   border-bottom: 1px solid var(--border);
 }
 
-.project-skill-heading h2,
+.project-preset-skill-heading h3,
+.project-skill-heading h3,
 .project-skills-status h2 {
   margin: 0;
   color: var(--text-primary);
@@ -77,7 +96,7 @@
   line-height: 1.4;
 }
 
-.project-skill-heading h2 {
+.project-skill-heading h3 {
   overflow-wrap: anywhere;
 }
 
@@ -100,6 +119,11 @@
 .project-skills-list p {
   margin: 10px 0 0;
   white-space: pre-wrap;
+}
+
+.project-skills-content .project-preset-skill-error {
+  color: var(--danger);
+  font-size: 13px;
 }
 
 .project-skills-status {
