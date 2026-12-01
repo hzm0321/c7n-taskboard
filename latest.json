@@ -1,39 +1,39 @@
 {
-  "version": "0.2.6-beta.1",
-  "notes": "C7N Codex 0.2.6-beta.1",
-  "pub_date": "2026-11-02T08:05:51.402Z",
+  "version": "0.2.7-beta.1",
+  "notes": "C7N Codex 0.2.7-beta.1",
+  "pub_date": "2026-12-01T02:24:58.225Z",
   "platforms": {
     "darwin-aarch64": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTY3pvUjljeHVTZVRaUlNPeDlKNTRXYXM5QlJtbXA4dDlMd2Y3Lzgzdm16RWhKVE5lYmlJODR6YThKMDBmcWRuT3lMemhBZE9yM1VPUzhxeExQUTREY1V3MUJraWlkQlFvPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzkzNjA2NzUxCWZpbGU6QzdOLkNvZGV4XzAuMi42X3VuaXZlcnNhbC5hcHAudGFyLmd6Ci9vTnJxWndKKzdrV3pOc25GR3Y2WUw5RWMxQTBTU2c5Sy9mc3lHMlZPMXg0NitBVENHOUYxWGk3VnhKdlFuaithRVhhekVQMUIzak1mUjEyYjBML0NnPT0K",
-      "url": "https://github.com/hzm0321/c7n-taskboard/releases/download/v0.2.6-beta.1/C7N.Codex_0.2.6_universal.app.tar.gz"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTY3pvUjljeHVTZVk2djAvZ3RMdFZaV1JjUDV4OFBBelBSNHF4ZHM1djdFcnlqVnNLMGtvWWFCRlBHSkNvRC9ZRktteHZJc0c2Z3VUNFpGQlBNR2FJY2UyQnl2MlQzN2c4PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2MDkxODk3CWZpbGU6QzdOLkNvZGV4XzAuMi43X3VuaXZlcnNhbC5hcHAudGFyLmd6Clh2NXN5VUVoQlluVC9hVGlucUpRNTVRRUxoMnMxcS9RaldvSitFbUlzdklZVzlTME9BVTJCVmZ0dkdMdFRzQWgwcVcwTVNOT3U1NVlhTktNY1JrMEJBPT0K",
+      "url": "https://github.com/hzm0321/c7n-taskboard/releases/download/v0.2.7-beta.1/C7N.Codex_0.2.7_universal.app.tar.gz"
     },
     "darwin-x86_64": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTY3pvUjljeHVTZVRaUlNPeDlKNTRXYXM5QlJtbXA4dDlMd2Y3Lzgzdm16RWhKVE5lYmlJODR6YThKMDBmcWRuT3lMemhBZE9yM1VPUzhxeExQUTREY1V3MUJraWlkQlFvPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzkzNjA2NzUxCWZpbGU6QzdOLkNvZGV4XzAuMi42X3VuaXZlcnNhbC5hcHAudGFyLmd6Ci9vTnJxWndKKzdrV3pOc25GR3Y2WUw5RWMxQTBTU2c5Sy9mc3lHMlZPMXg0NitBVENHOUYxWGk3VnhKdlFuaithRVhhekVQMUIzak1mUjEyYjBML0NnPT0K",
-      "url": "https://github.com/hzm0321/c7n-taskboard/releases/download/v0.2.6-beta.1/C7N.Codex_0.2.6_universal.app.tar.gz"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTY3pvUjljeHVTZVk2djAvZ3RMdFZaV1JjUDV4OFBBelBSNHF4ZHM1djdFcnlqVnNLMGtvWWFCRlBHSkNvRC9ZRktteHZJc0c2Z3VUNFpGQlBNR2FJY2UyQnl2MlQzN2c4PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2MDkxODk3CWZpbGU6QzdOLkNvZGV4XzAuMi43X3VuaXZlcnNhbC5hcHAudGFyLmd6Clh2NXN5VUVoQlluVC9hVGlucUpRNTVRRUxoMnMxcS9RaldvSitFbUlzdklZVzlTME9BVTJCVmZ0dkdMdFRzQWgwcVcwTVNOT3U1NVlhTktNY1JrMEJBPT0K",
+      "url": "https://github.com/hzm0321/c7n-taskboard/releases/download/v0.2.7-beta.1/C7N.Codex_0.2.7_universal.app.tar.gz"
     },
     "darwin-universal": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTY3pvUjljeHVTZVRaUlNPeDlKNTRXYXM5QlJtbXA4dDlMd2Y3Lzgzdm16RWhKVE5lYmlJODR6YThKMDBmcWRuT3lMemhBZE9yM1VPUzhxeExQUTREY1V3MUJraWlkQlFvPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzkzNjA2NzUxCWZpbGU6QzdOLkNvZGV4XzAuMi42X3VuaXZlcnNhbC5hcHAudGFyLmd6Ci9vTnJxWndKKzdrV3pOc25GR3Y2WUw5RWMxQTBTU2c5Sy9mc3lHMlZPMXg0NitBVENHOUYxWGk3VnhKdlFuaithRVhhekVQMUIzak1mUjEyYjBML0NnPT0K",
-      "url": "https://github.com/hzm0321/c7n-taskboard/releases/download/v0.2.6-beta.1/C7N.Codex_0.2.6_universal.app.tar.gz"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTY3pvUjljeHVTZVk2djAvZ3RMdFZaV1JjUDV4OFBBelBSNHF4ZHM1djdFcnlqVnNLMGtvWWFCRlBHSkNvRC9ZRktteHZJc0c2Z3VUNFpGQlBNR2FJY2UyQnl2MlQzN2c4PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2MDkxODk3CWZpbGU6QzdOLkNvZGV4XzAuMi43X3VuaXZlcnNhbC5hcHAudGFyLmd6Clh2NXN5VUVoQlluVC9hVGlucUpRNTVRRUxoMnMxcS9RaldvSitFbUlzdklZVzlTME9BVTJCVmZ0dkdMdFRzQWgwcVcwTVNOT3U1NVlhTktNY1JrMEJBPT0K",
+      "url": "https://github.com/hzm0321/c7n-taskboard/releases/download/v0.2.7-beta.1/C7N.Codex_0.2.7_universal.app.tar.gz"
     },
     "darwin-aarch64-app": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTY3pvUjljeHVTZVRaUlNPeDlKNTRXYXM5QlJtbXA4dDlMd2Y3Lzgzdm16RWhKVE5lYmlJODR6YThKMDBmcWRuT3lMemhBZE9yM1VPUzhxeExQUTREY1V3MUJraWlkQlFvPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzkzNjA2NzUxCWZpbGU6QzdOLkNvZGV4XzAuMi42X3VuaXZlcnNhbC5hcHAudGFyLmd6Ci9vTnJxWndKKzdrV3pOc25GR3Y2WUw5RWMxQTBTU2c5Sy9mc3lHMlZPMXg0NitBVENHOUYxWGk3VnhKdlFuaithRVhhekVQMUIzak1mUjEyYjBML0NnPT0K",
-      "url": "https://github.com/hzm0321/c7n-taskboard/releases/download/v0.2.6-beta.1/C7N.Codex_0.2.6_universal.app.tar.gz"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTY3pvUjljeHVTZVk2djAvZ3RMdFZaV1JjUDV4OFBBelBSNHF4ZHM1djdFcnlqVnNLMGtvWWFCRlBHSkNvRC9ZRktteHZJc0c2Z3VUNFpGQlBNR2FJY2UyQnl2MlQzN2c4PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2MDkxODk3CWZpbGU6QzdOLkNvZGV4XzAuMi43X3VuaXZlcnNhbC5hcHAudGFyLmd6Clh2NXN5VUVoQlluVC9hVGlucUpRNTVRRUxoMnMxcS9RaldvSitFbUlzdklZVzlTME9BVTJCVmZ0dkdMdFRzQWgwcVcwTVNOT3U1NVlhTktNY1JrMEJBPT0K",
+      "url": "https://github.com/hzm0321/c7n-taskboard/releases/download/v0.2.7-beta.1/C7N.Codex_0.2.7_universal.app.tar.gz"
     },
     "darwin-x86_64-app": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTY3pvUjljeHVTZVRaUlNPeDlKNTRXYXM5QlJtbXA4dDlMd2Y3Lzgzdm16RWhKVE5lYmlJODR6YThKMDBmcWRuT3lMemhBZE9yM1VPUzhxeExQUTREY1V3MUJraWlkQlFvPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzkzNjA2NzUxCWZpbGU6QzdOLkNvZGV4XzAuMi42X3VuaXZlcnNhbC5hcHAudGFyLmd6Ci9vTnJxWndKKzdrV3pOc25GR3Y2WUw5RWMxQTBTU2c5Sy9mc3lHMlZPMXg0NitBVENHOUYxWGk3VnhKdlFuaithRVhhekVQMUIzak1mUjEyYjBML0NnPT0K",
-      "url": "https://github.com/hzm0321/c7n-taskboard/releases/download/v0.2.6-beta.1/C7N.Codex_0.2.6_universal.app.tar.gz"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTY3pvUjljeHVTZVk2djAvZ3RMdFZaV1JjUDV4OFBBelBSNHF4ZHM1djdFcnlqVnNLMGtvWWFCRlBHSkNvRC9ZRktteHZJc0c2Z3VUNFpGQlBNR2FJY2UyQnl2MlQzN2c4PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2MDkxODk3CWZpbGU6QzdOLkNvZGV4XzAuMi43X3VuaXZlcnNhbC5hcHAudGFyLmd6Clh2NXN5VUVoQlluVC9hVGlucUpRNTVRRUxoMnMxcS9RaldvSitFbUlzdklZVzlTME9BVTJCVmZ0dkdMdFRzQWgwcVcwTVNOT3U1NVlhTktNY1JrMEJBPT0K",
+      "url": "https://github.com/hzm0321/c7n-taskboard/releases/download/v0.2.7-beta.1/C7N.Codex_0.2.7_universal.app.tar.gz"
     },
     "darwin-universal-app": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTY3pvUjljeHVTZVRaUlNPeDlKNTRXYXM5QlJtbXA4dDlMd2Y3Lzgzdm16RWhKVE5lYmlJODR6YThKMDBmcWRuT3lMemhBZE9yM1VPUzhxeExQUTREY1V3MUJraWlkQlFvPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzkzNjA2NzUxCWZpbGU6QzdOLkNvZGV4XzAuMi42X3VuaXZlcnNhbC5hcHAudGFyLmd6Ci9vTnJxWndKKzdrV3pOc25GR3Y2WUw5RWMxQTBTU2c5Sy9mc3lHMlZPMXg0NitBVENHOUYxWGk3VnhKdlFuaithRVhhekVQMUIzak1mUjEyYjBML0NnPT0K",
-      "url": "https://github.com/hzm0321/c7n-taskboard/releases/download/v0.2.6-beta.1/C7N.Codex_0.2.6_universal.app.tar.gz"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTY3pvUjljeHVTZVk2djAvZ3RMdFZaV1JjUDV4OFBBelBSNHF4ZHM1djdFcnlqVnNLMGtvWWFCRlBHSkNvRC9ZRktteHZJc0c2Z3VUNFpGQlBNR2FJY2UyQnl2MlQzN2c4PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2MDkxODk3CWZpbGU6QzdOLkNvZGV4XzAuMi43X3VuaXZlcnNhbC5hcHAudGFyLmd6Clh2NXN5VUVoQlluVC9hVGlucUpRNTVRRUxoMnMxcS9RaldvSitFbUlzdklZVzlTME9BVTJCVmZ0dkdMdFRzQWgwcVcwTVNOT3U1NVlhTktNY1JrMEJBPT0K",
+      "url": "https://github.com/hzm0321/c7n-taskboard/releases/download/v0.2.7-beta.1/C7N.Codex_0.2.7_universal.app.tar.gz"
     },
     "linux-x86_64-deb": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTY3pvUjljeHVTZVFrK3R4U1ZpUTdZaUpHRmVrQm8xMmdLbzAyZUwxSVY5Z2pVdnlabUxyRXdHOS8zajFadTJXN3FTUzJGYUpQamEzbDZEdWVoRm9HWjdGaXdFM3hzUHdrPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzkzNjA2NTk0CWZpbGU6QzdOIENvZGV4IEJldGFfMC4yLjZfYW1kNjQuZGViCiszNTZ0dzEyNlpMY2NWK2xJT1c3OHFvNSt6Vm5xMXVEZEpGbnhpWlFIeVByUlQ1QmRONXMyVmEremt1bk03VW4waDRlcEhKZmxjdzRwWXZlc3BHVURnPT0K",
-      "url": "https://github.com/hzm0321/c7n-taskboard/releases/download/v0.2.6-beta.1/C7N.Codex_0.2.6_Ubuntu-24.04-x64.deb"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTY3pvUjljeHVTZVllcER1ZXNFLzF6VURRdWJPNVpDdUNCQ2JTMlNEdVczSlVnejg0N0JwaEVUUEppMnJvUjIzT3AwclYrdmFRN1VZaHVvZEhWV2dYN1crT0VjUUtTbEFRPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2MDkxODE0CWZpbGU6QzdOIENvZGV4IEJldGFfMC4yLjdfYW1kNjQuZGViCi82SWNnTzVqdVdzQi9LUjZmd09qRUQxS3MzYXRIdTI3NEIveE9TOWhPMW5DQWN6RTRWNXpSSEd1bjBZNUthbmVjLzNWWFUrMEdPNEZ0dmFkVUZNRERBPT0K",
+      "url": "https://github.com/hzm0321/c7n-taskboard/releases/download/v0.2.7-beta.1/C7N.Codex_0.2.7_Ubuntu-24.04-x64.deb"
     },
     "linux-x86_64-appimage": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTY3pvUjljeHVTZWR6dXV6VElCeHJHR1BXeGZIdlVNUmRiby9hbnNOS3BXdUt4YStJMXlEOVd4MDcyclhnRkdtLzRsSkZMMWNoamFFbGZQRzdJMXNDaWRSTFluY2dxZ2dvPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzkzNjA2NTk1CWZpbGU6QzdOIENvZGV4IEJldGFfMC4yLjZfYW1kNjQuQXBwSW1hZ2UKbXNQMmtBYXFZbW5FY1lXeFBubXJVeTUydjAvdHdUUFNVMW9QcG92bytHZHdwQmVvM2JZVWhTaDZINFJIbmZHOW4zT05QbjBkMTdRL05yTlFrQkRKQWc9PQo=",
-      "url": "https://github.com/hzm0321/c7n-taskboard/releases/download/v0.2.6-beta.1/C7N.Codex_0.2.6_Ubuntu-24.04-x64.AppImage"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTY3pvUjljeHVTZVFUdFpSSmQrZ3R5WmhSVTUxTEczSXFDc3NyR29TM1NwS25YTFA4dzlTcURCc2xhMk13bG5SWHdBMWdlUU5mZGt6akdtQVJ5b1p0bW1NTHlyWkFNMlFzPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2MDkxODE1CWZpbGU6QzdOIENvZGV4IEJldGFfMC4yLjdfYW1kNjQuQXBwSW1hZ2UKVlo3TE1xQmVMZ3ZubmdyaVVnK2VmYldYQmFhMy80aTAwYVhwSEJiNERMbmM3RGVOVEJPeDc5Z3lqZ0xVM21ONE5nVVE2aHptQWx6R0pPWWEyVDVnQWc9PQo=",
+      "url": "https://github.com/hzm0321/c7n-taskboard/releases/download/v0.2.7-beta.1/C7N.Codex_0.2.7_Ubuntu-24.04-x64.AppImage"
     }
   }
 }
