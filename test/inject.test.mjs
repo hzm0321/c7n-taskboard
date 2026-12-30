@@ -406,10 +406,11 @@ test("the standalone web page always opens a project-scoped Codex composer", () 
 test("native fetch preserves successful null bodies and returns undefined when unavailable", async () => {
   const functionSource = source.slice(
     source.indexOf("function requestNativeFetch"),
-    source.indexOf("\n\n  async function selectedNativeProjectId"),
+    source.indexOf("\n\n  function useCodexAppHost"),
   );
   const loadRequestNativeFetch = (window) => vm.runInNewContext(`(${functionSource})`, {
     crypto: { randomUUID: () => "request-id" },
+    useCodexAppHost: () => false,
     window,
   });
   const responseWindow = (status, bodyJsonString) => {
@@ -765,7 +766,7 @@ test("native root canonicalization follows the filesystem's case sensitivity", a
 test("native project resolution gives the explicit project ID priority over path candidates", async () => {
   const functionSource = source.slice(
     source.indexOf("async function resolveNativeProject"),
-    source.indexOf("\n\n  async function ensureProjectRows"),
+    source.indexOf("\n\n  function requireNativeProject"),
   );
   let canonicalCalls = 0;
   const resolveNativeProject = vm.runInNewContext(`(${functionSource})`, {
@@ -783,7 +784,11 @@ test("native project resolution gives the explicit project ID priority over path
     JSON.parse(JSON.stringify(
       await resolveNativeProject("expected", "/Volumes/LOCAL344CASE/project"),
     )),
-    { projectId: "expected", targetRoot: "/Volumes/LOCAL344CASE/project" },
+    {
+      projectId: "expected",
+      targetRoot: "/Volumes/LOCAL344CASE/project",
+      rootPaths: ["/Volumes/LOCAL344CASE/Project"],
+    },
   );
   assert.equal(canonicalCalls, 0);
 });
@@ -818,10 +823,12 @@ test("new conversations use the native selection result when legacy state endpoi
     const createThreadForTask = vm.runInNewContext(`(() => {
       let pendingThreadCreation = null;
       let lastNativeProjectId = ${JSON.stringify(initiallySelected)};
+      ${source.slice(source.indexOf("function requireNativeProject"), source.indexOf("async function openAppHostTaskComposer"))}
       ${selectionSource}
       return createThreadForTask;
     })()`, {
       window,
+      useCodexAppHost: () => false,
       crypto: { randomUUID: () => "composer-nonce" },
       hostText: (_chinese, english) => english,
       requestNativeFetch: async () => undefined,

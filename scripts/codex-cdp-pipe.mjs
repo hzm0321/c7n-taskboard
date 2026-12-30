@@ -90,10 +90,10 @@ class CdpPipeSession extends CdpEventChannel {
     this.sessionId = sessionId;
   }
 
-  send(method, params = {}) {
-    if (method === "Target.getTargets") return this.browser.send(method, params);
+  send(method, params = {}, options) {
+    if (method === "Target.getTargets") return this.browser.send(method, params, undefined, options);
     if (this.closed) return Promise.reject(new Error("CDP session closed"));
-    return this.browser.send(method, params, this.sessionId);
+    return this.browser.send(method, params, this.sessionId, options);
   }
 
   close() {
@@ -153,14 +153,14 @@ export class CdpPipeBrowser extends CdpEventChannel {
     }
   }
 
-  send(method, params = {}, sessionId) {
+  send(method, params = {}, sessionId, { timeoutMs = 30_000 } = {}) {
     if (this.closed) return Promise.reject(new Error("CDP pipe closed"));
     const id = ++this.sequence;
     return new Promise((resolve, reject) => {
       const timeout = setTimeout(() => {
         this.pending.delete(id);
         reject(new Error(`Timed out waiting for CDP command ${method}`));
-      }, 30_000);
+      }, timeoutMs);
       this.pending.set(id, { resolve, reject, timeout });
       const message = sessionId ? { id, method, params, sessionId } : { id, method, params };
       this.input.write(`${JSON.stringify(message)}\0`, (error) => {

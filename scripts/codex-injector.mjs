@@ -53,6 +53,7 @@ const sourceCodexProfilePath = process.env.CODEX_TASKBOARD_CODEX_SOURCE_PROFILE
   ? path.resolve(process.env.CODEX_TASKBOARD_CODEX_SOURCE_PROFILE)
   : null;
 const injectionPath = path.join(projectRoot, "inject", "codex-taskboard.user.js");
+const codexAppHostClientSource = await readFile(new URL("./capnweb-dist.js", import.meta.url), "utf8");
 const taskboardDataDirectory = process.env.CODEX_TASKBOARD_DATA_DIR
   ? path.resolve(process.env.CODEX_TASKBOARD_DATA_DIR)
   : path.join(projectRoot, ".data");
@@ -96,12 +97,11 @@ const codexNotificationBindingName = "__codexTaskboardCodexNotificationV1";
 const hostCapability = randomUUID();
 const injectionSourceHashName = "__CODEX_TASKBOARD_SOURCE_HASH__";
 const injectionScriptIdentifierName = "__CODEX_TASKBOARD_SCRIPT_IDENTIFIER__";
-const codexAutomationMethods = new Set([
-  "list-automations",
-  "automation-create",
-  "automation-update",
+const codexAutomationMethods = new Map([
+  ["list-automations", "list"],
+  ["automation-create", "create"],
+  ["automation-update", "update"],
 ]);
-let codexAutomationRequestSequence = 0;
 let codexAppServerRequestSequence = 0;
 const taskConversationOperations = new Map();
 const taskConversationFailureTtlMs = 120_000;
@@ -1129,89 +1129,62 @@ async function openAttachment(request) {
 }
 
 async function requestCodexAutomationViaCdp(cdp, executionContextId, method, params) {
-  if (!codexAutomationMethods.has(method)) {
-    throw new Error(`Unsupported Codex automation method: ${method}`);
-  }
-  const requestId = [
-    "taskboard-automation",
-    process.pid,
-    Date.now().toString(36),
-    (++codexAutomationRequestSequence).toString(36),
-  ].join("-");
-  const evaluation = await cdp.send("Runtime.evaluate", {
-    expression: `(() => new Promise((resolve) => {
-      const method = ${JSON.stringify(method)};
-      const params = ${JSON.stringify(params)};
-      const requestId = ${JSON.stringify(requestId)};
-      const bridge = window.electronBridge;
-      if (!bridge || typeof bridge.sendMessageFromView !== "function") {
-        resolve({ ok: false, error: "当前 Codex 版本没有提供原生自动任务能力" });
-        return;
+  const operation = codexAutomationMethods.get(method);
+  if (!operation) throw new Error(`Unsupported Codex automation method: ${method}`);
+  return requestCodexAppHostViaCdp(
+    cdp,
+    executionContextId,
+    async (services, { operation, params }) => {
+      const automations = await services.localAutomations;
+      if (!automations) throw new Error("当前 Codex 版本没有提供原生自动任务能力");
+      try {
+        return await (operation === "list" ? automations.list() : automations[operation](params));
+      } finally {
+        automations[Symbol.dispose]();
       }
-      let settled = false;
-      const finish = (result) => {
-        if (settled) return;
-        settled = true;
-        window.clearTimeout(timeout);
-        window.removeEventListener("message", onMessage);
-        resolve(result);
-      };
-      const onMessage = (event) => {
-        const message = event.data;
-        if (
-          !message
-          || typeof message !== "object"
-          || message.type !== "fetch-response"
-          || message.requestId !== requestId
-        ) return;
-        finish({
-          ok: true,
-          responseType: message.responseType,
-          status: message.status,
-          bodyJsonString: message.bodyJsonString,
-        });
-      };
-      const timeout = window.setTimeout(
-        () => finish({ ok: false, error: "Codex 自动任务接口没有响应" }),
-        10_000,
-      );
-      window.addEventListener("message", onMessage);
-      Promise.resolve(bridge.sendMessageFromView({
-        type: "fetch",
-        requestId,
-        method: "POST",
-        url: \`vscode://codex/${method}\`,
-        body: JSON.stringify(params),
-      })).catch((error) => {
-        finish({
-          ok: false,
-          error: error instanceof Error ? error.message : String(error),
-        });
-      });
-    }))()`,
+    },
+    { operation, params },
+    8_000,
+    "Codex 自动任务接口没有响应",
+  );
+}
+
+async function requestCodexAppHostViaCdp(
+  cdp, executionContextId, operation, params, timeoutMs, timeoutMessage,
+) {
+  const evaluation = await cdp.send("Runtime.evaluate", {
+    expression: `(async () => {
+      ${codexAppHostClientSource}
+      const { port1, port2 } = new MessageChannel();
+      const host = newMessagePortRpcSession(port1, { services: { shellOnly: true } });
+      let timer;
+      try {
+        window.postMessage({ type: "connect-app-host", port: port2 }, window.location.origin, [port2]);
+        const result = await Promise.race([
+          (${operation})(host.services, ${JSON.stringify(params)}),
+          new Promise((_, reject) => {
+            timer = window.setTimeout(() => reject(new Error(${JSON.stringify(timeoutMessage)})), ${timeoutMs});
+          }),
+        ]);
+        return { ok: true, result };
+      } catch (error) {
+        return { ok: false, error: error instanceof Error ? error.message : String(error) };
+      } finally {
+        window.clearTimeout(timer);
+        host[Symbol.dispose]();
+        port1.close();
+      }
+    })()`,
     ...(Number.isInteger(executionContextId) ? { contextId: executionContextId } : {}),
     awaitPromise: true,
     returnByValue: true,
-  });
+  }, { timeoutMs: timeoutMs + 1_000 });
   if (evaluation.exceptionDetails) {
-    throw new Error(
-      evaluation.exceptionDetails.exception?.description
-      || "Codex automation request failed",
-    );
+    throw new Error(evaluation.exceptionDetails.exception?.description || "Codex App Host request failed");
   }
   const response = evaluation.result.value;
-  if (!response?.ok) throw new Error(response?.error || "Codex automation request failed");
-  if (!Number.isInteger(response.status) || response.status < 200 || response.status >= 300) {
-    throw new Error(`Codex automation request returned HTTP ${response.status}`);
-  }
-  if (typeof response.bodyJsonString !== "string" || response.bodyJsonString.length === 0) {
-    return {};
-  }
-  try {
-    return JSON.parse(response.bodyJsonString);
-  } catch {
-    throw new Error("Codex automation request returned invalid JSON");
-  }
+  if (!response?.ok) throw new Error(response?.error || "Codex App Host request failed");
+  return response.result;
 }
 
 async function requestCodexAppServerViaCdp(
@@ -1620,82 +1593,92 @@ async function createRemoteAutomationWorktree(cdp, request, task, target) {
   return { ...target, workspacePath, branch };
 }
 
-async function remoteAutomationCanStart(cdp, request, task, comments) {
-  const latestComment = comments.at(-1);
-  const started = await requestCodexAppServerViaCdp(
+async function readLocalAutomationDecisionTurn(cdp, threadParams, turnParams) {
+  return requestCodexAppHostViaCdp(
     cdp,
     undefined,
-    request.codexHostId,
-    "thread/start",
-    {
-      ephemeral: true,
-      model: request.model,
-      cwd: request.workspacePath,
-      runtimeWorkspaceRoots: [request.workspacePath],
-      approvalPolicy: "never",
-      sandbox: "read-only",
+    async (services, { threadParams, turnParams, timeoutMs }) => {
+      const connection = await services.appServerManagers.open("local");
+      if (connection.status !== "ready") throw new Error("Codex App Server is unavailable");
+      const { manager } = connection;
+      const options = { priority: "interactive", source: "taskboard_automation", timeoutMs };
+      let subscription;
+      try {
+        const { thread } = await manager.sendRequest("thread/start", threadParams, options);
+        if (!thread?.id || thread.ephemeral !== true) {
+          throw new Error("Codex 未创建临时自动认领判断线程");
+        }
+        let complete;
+        const completed = new Promise((resolve) => { complete = resolve; });
+        subscription = await manager.subscribe({
+          type: "notification",
+          key: { hostId: "local", threadId: thread.id },
+          methods: ["turn/completed"],
+          listener: ({ params }) => complete(params.turn),
+        });
+        const { turn } = await manager.sendRequest("turn/start", {
+          ...turnParams,
+          threadId: thread.id,
+        }, options);
+        const finished = await completed;
+        if (!turn?.id || finished?.id !== turn.id) {
+          throw new Error("Codex 未返回自动认领判断 turn");
+        }
+        return finished;
+      } finally {
+        subscription?.[Symbol.dispose]();
+        manager[Symbol.dispose]();
+      }
     },
-  );
-  const threadId = started?.thread?.id;
-  if (typeof threadId !== "string" || !threadId || started.thread.ephemeral !== true) {
-    throw new Error("Codex 未创建临时自动认领判断线程");
-  }
-
-  const deadline = Date.now() + remoteAutomationTurnTimeoutMs;
-  const completion = waitForRemoteAutomationTurn(request.codexHostId, threadId);
-  let turnStarted;
-  try {
-    turnStarted = await requestCodexAppServerViaCdp(
-      cdp,
-      undefined,
-      request.codexHostId,
-      "turn/start",
-      {
-        threadId,
-        input: [{
-          type: "text",
-          text: [
-            "你是 Codex Taskboard 自动认领 Agent。只判断下面的任务当前是否允许开始。",
-            "根据完整描述和最新评论做语义判断：若任一处明确要求等待、暂不执行或当前不应开始，decision 为 wait；否则 decision 为 start。不要调用工具，不要解释。",
-            JSON.stringify({
-              identifier: task.identifier,
-              title: task.title,
-              description: task.description,
-              latestComment: latestComment
-                ? {
-                    authorName: latestComment.authorName,
-                    createdAt: latestComment.createdAt,
-                    body: latestComment.body,
-                  }
-                : null,
-            }),
-          ].join("\n\n"),
-        }],
-        effort: request.reasoningEffort,
-        outputSchema: {
-          type: "object",
-          properties: {
-            decision: { type: "string", enum: ["start", "wait"] },
-          },
-          required: ["decision"],
-          additionalProperties: false,
-        },
-      },
-    );
-  } catch (error) {
-    completion.cancel();
-    throw error;
-  }
-  const turnId = turnStarted?.turn?.id;
-  if (typeof turnId !== "string" || !turnId) {
-    completion.cancel();
-    throw new Error("Codex 未返回自动认领判断 turn");
-  }
-  const turn = await completion.wait(
-    turnId,
+    { threadParams, turnParams, timeoutMs: taskConversationAppServerTimeoutMs },
+    remoteAutomationTurnTimeoutMs,
     "Codex 自动认领判断超时",
-    Math.max(0, deadline - Date.now()),
   );
+}
+
+async function automationCanStart(cdp, request, task, comments) {
+  const latestComment = comments.at(-1);
+  const threadParams = {
+    ephemeral: true,
+    model: request.model,
+    cwd: request.workspacePath,
+    runtimeWorkspaceRoots: [request.workspacePath],
+    approvalPolicy: "never",
+    sandbox: "read-only",
+  };
+  const turnParams = {
+    input: [{
+      type: "text",
+      text: [
+        "你是 Codex Taskboard 自动认领 Agent。只判断下面的任务当前是否允许开始。",
+        "根据完整描述和最新评论做语义判断：若任一处明确要求等待、暂不执行或当前不应开始，decision 为 wait；否则 decision 为 start。不要调用工具，不要解释。",
+        JSON.stringify({
+          identifier: task.identifier,
+          title: task.title,
+          description: task.description,
+          latestComment: latestComment
+            ? {
+                authorName: latestComment.authorName,
+                createdAt: latestComment.createdAt,
+                body: latestComment.body,
+              }
+            : null,
+        }),
+      ].join("\n\n"),
+    }],
+    effort: request.reasoningEffort,
+    outputSchema: {
+      type: "object",
+      properties: {
+        decision: { type: "string", enum: ["start", "wait"] },
+      },
+      required: ["decision"],
+      additionalProperties: false,
+    },
+  };
+  const turn = request.codexProjectKind === "local"
+    ? await readLocalAutomationDecisionTurn(cdp, threadParams, turnParams)
+    : await readRemoteAutomationDecisionTurn(cdp, request.codexHostId, threadParams, turnParams);
   if (turn.status !== "completed") {
     throw new Error(turn.error?.message || "Codex 自动认领判断失败");
   }
@@ -1708,6 +1691,37 @@ async function remoteAutomationCanStart(cdp, request, task, comments) {
     throw new Error("Codex 未返回有效的自动认领判断");
   }
   return decision === "start";
+}
+
+async function readRemoteAutomationDecisionTurn(cdp, hostId, threadParams, turnParams) {
+  const started = await requestCodexAppServerViaCdp(cdp, undefined, hostId, "thread/start", threadParams);
+  const threadId = started?.thread?.id;
+  if (typeof threadId !== "string" || !threadId || started.thread.ephemeral !== true) {
+    throw new Error("Codex 未创建临时自动认领判断线程");
+  }
+
+  const deadline = Date.now() + remoteAutomationTurnTimeoutMs;
+  const completion = waitForRemoteAutomationTurn(hostId, threadId);
+  let turnStarted;
+  try {
+    turnStarted = await requestCodexAppServerViaCdp(cdp, undefined, hostId, "turn/start", {
+      ...turnParams,
+      threadId,
+    });
+  } catch (error) {
+    completion.cancel();
+    throw error;
+  }
+  const turnId = turnStarted?.turn?.id;
+  if (typeof turnId !== "string" || !turnId) {
+    completion.cancel();
+    throw new Error("Codex 未返回自动认领判断 turn");
+  }
+  return completion.wait(
+    turnId,
+    "Codex 自动认领判断超时",
+    Math.max(0, deadline - Date.now()),
+  );
 }
 
 async function runRemoteTaskboardAutomation(record) {
@@ -1734,7 +1748,7 @@ async function runRemoteTaskboardAutomation(record) {
     ]);
     if (!eligibleRemoteAutomationTask(task) || task.projectId !== request.taskboardProjectId) return;
     const cdp = currentQuotaPolicyCdp();
-    if (!(await remoteAutomationCanStart(cdp, request, task, comments))) continue;
+    if (!(await automationCanStart(cdp, request, task, comments))) continue;
     selected = { taskPath, commentsPath, attachmentsPath, task, comments, attachments, cdp };
     break;
   }
@@ -1979,7 +1993,7 @@ async function evaluateLocalAutomationTodos(record) {
   let state = "wait";
   for (const { task, comments } of candidates) {
     if (!stillCurrent()) return;
-    if (await remoteAutomationCanStart(currentQuotaPolicyCdp(), request, task, comments)) {
+    if (await automationCanStart(currentQuotaPolicyCdp(), request, task, comments)) {
       state = "start";
       break;
     }
@@ -3077,7 +3091,10 @@ async function currentInjectionSource() {
   const runtimeSource = `window.__CODEX_TASKBOARD_MANAGED_ORIGIN__ = ${JSON.stringify(taskboardOrigin)};
 window.__CODEX_TASKBOARD_HOST_CAPABILITY__ = ${JSON.stringify(hostCapability)};
 window.__CODEX_TASKBOARD_URL__ = ${JSON.stringify(taskboardPageUrl)};
-${userScript}`;
+(() => {
+${codexAppHostClientSource}
+${userScript}
+})();`;
   const sourceHash = createHash("sha256").update(runtimeSource).digest("hex");
   return {
     sourceHash,

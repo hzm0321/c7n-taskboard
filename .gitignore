@@ -16,3 +16,4 @@ src-tauri/resources/
 src-tauri/target/
 .idea/
 /.idea/
+.openidea/

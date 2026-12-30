@@ -171,6 +171,17 @@
         background: var(--color-token-list-hover-background, color-mix(in srgb, currentColor 8%, transparent));
         color: var(--color-token-foreground, inherit);
       }
+      [data-sidebar-primary-navigation] #${ENTRY_ID}:is(:hover, [aria-current="page"]) {
+        background: var(--color-background-secondary-ghost-hover);
+      }
+      [data-sidebar-primary-navigation] #${ENTRY_ID}[aria-current="page"] {
+        color: var(--color-text-emphasis);
+      }
+      :root[data-codex-taskboard-open="true"] [data-sidebar-primary-navigation]
+        [data-sidebar-destination][aria-current="page"]:not(:hover) {
+        background: transparent;
+        color: var(--color-text);
+      }
       #${ENTRY_ID}:focus-visible {
         outline: 2px solid var(--color-token-border, Highlight);
         outline-offset: 2px;
@@ -229,6 +240,9 @@
       }
       #${PAGE_ID}[hidden] {
         display: none !important;
+      }
+      main[data-app-shell-main-surface] > #${PAGE_ID} {
+        border-radius: inherit;
       }
       #${FRAME_ID} {
         display: block;
@@ -362,12 +376,14 @@
     button.removeAttribute("aria-expanded");
     button.removeAttribute("aria-controls");
     button.removeAttribute("aria-describedby");
+    button.removeAttribute("data-sidebar-destination");
+    button.removeAttribute("data-sidebar-cycle-item");
     button.removeAttribute("data-state");
     button.setAttribute(OWNED_ATTRIBUTE, "true");
     button.querySelectorAll("[id]").forEach((node) => node.removeAttribute("id"));
     button.querySelectorAll("span.absolute.end-0.top-0").forEach((node) => node.remove());
     entryLabel = button.querySelector(".sr-only")
-      || button.querySelector(".text-fade-truncate");
+      || button.querySelector(".text-fade-truncate, .icon-leading-slot + span");
     syncEntryText(button);
     replaceEntryIcon(button);
     button.addEventListener("click", (event) => {
@@ -425,6 +441,18 @@
   }
 
   function findPageMount() {
+    const mainSurface = Array.from(document.querySelectorAll(
+      "[data-app-shell-workspace-row] main[data-app-shell-main-surface]",
+    )).find((surface) => surface.getBoundingClientRect().height > 0);
+    if (mainSurface) {
+      const pageSurface = mainSurface.closest('[data-app-shell-page-surface="true"]');
+      return {
+        surface: mainSurface,
+        titlebar: pageSurface?.querySelector('[data-app-shell-titlebar="true"]'),
+        mainTitlebar: pageSurface?.querySelector('[data-app-shell-main-titlebar="true"]'),
+      };
+    }
+
     const frameHost = findPageHost();
     const viewport = frameHost?.closest?.("[data-app-shell-main-content-layout]");
     const surface = viewport?.closest("[data-app-shell-workspace-row]");
@@ -487,6 +515,13 @@
   }
 
   function requestNativeFetch(path, body) {
+    if (useCodexAppHost()) {
+      return requestCodexAppHost((services) => (
+        path === "get-global-state"
+          ? services.applicationState.read(body.key)
+          : services.workspaceRoots.read(crypto.randomUUID(), body)
+      ));
+    }
     const bridge = window.electronBridge;
     if (!bridge || typeof bridge.sendMessageFromView !== "function") return Promise.resolve(undefined);
     return new Promise((resolve) => {
@@ -531,6 +566,34 @@
         finish(undefined);
       }
     });
+  }
+
+  function useCodexAppHost() {
+    return typeof newMessagePortRpcSession === "function"
+      && typeof window.electronBridge?.getInitialSidebarBootstrap !== "function";
+  }
+
+  async function requestCodexAppHost(operation) {
+    const { port1, port2 } = new MessageChannel();
+    // Keep the renderer's existing app services attached to its own connection.
+    const host = newMessagePortRpcSession(port1, { services: { shellOnly: true } });
+    let timeout;
+    try {
+      window.postMessage({ type: "connect-app-host", port: port2 }, window.location.origin, [port2]);
+      return await Promise.race([
+        operation(host.services),
+        new Promise((_, reject) => {
+          timeout = window.setTimeout(() => reject(hostError(
+            "Codex 原生接口没有响应",
+            "The Codex native interface did not respond",
+          )), HOST_REQUEST_TIMEOUT_MS);
+        }),
+      ]);
+    } finally {
+      window.clearTimeout(timeout);
+      host[Symbol.dispose]();
+      port1.close();
+    }
   }
 
   async function selectedNativeProjectId() {
@@ -662,12 +725,12 @@
 
   async function captureHostContext() {
     const todoProgress = nativeTodoProgress();
-    const [selectedProjectId, projectMetadata, currentUser] = await Promise.all([
+    const [selectedProjectId, projectMetadata, userId] = await Promise.all([
       selectedNativeProjectId(),
       readCodexProjectMetadata(),
-      requestHost("read-current-user"),
+      readCodexUserId(),
     ]);
-    const user = await readCodexUser(typeof currentUser.userId === "string" ? currentUser.userId : "");
+    const user = await readCodexUser(userId);
     codexProjectMetadata = projectMetadata;
     if (selectedProjectId) lastNativeProjectId = selectedProjectId;
     let projects = readCodexProjects(projectMetadata);
@@ -818,6 +881,24 @@
       hash = Math.imul(hash, 16777619);
     }
     return `codex-user-${(hash >>> 0).toString(36)}`;
+  }
+
+  async function readCodexUserId() {
+    try {
+      const { userId } = await requestHost("read-current-user");
+      return typeof userId === "string" ? userId : "";
+    } catch (error) {
+      if (!error.message.includes('"mcp-request" is not implemented in Electron')) throw error;
+    }
+
+    const { account } = await requestCodexAppHost((services) => (
+      services.appServerManagers.openAccount("local").getAccount()
+    ));
+    const email = account?.type === "chatgpt" && account.email?.trim().toLowerCase();
+    if (!email) return "";
+    const data = new TextEncoder().encode(`codex-taskboard-user\0${email}`);
+    const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", data));
+    return `codex-user-${Array.from(digest, (byte) => byte.toString(16).padStart(2, "0")).join("")}`;
   }
 
   function codexProfileMenu(profileButton) {
@@ -1189,8 +1270,47 @@
     }
     const targetRoot = normalizedWorkspacePath ? workspacePath : project?.rootPaths[0];
     return project && typeof targetRoot === "string" && normalizeNativeRootPath(targetRoot)
-      ? { projectId: project.id, targetRoot }
+      ? { projectId: project.id, targetRoot, rootPaths: project.rootPaths }
       : null;
+  }
+
+  function requireNativeProject(target) {
+    if (target) return target;
+    throw new Error(hostText(
+      "Codex 中没有映射目标项目或 worktree",
+      "The target project or worktree is not mapped in Codex",
+    ));
+  }
+
+  async function openAppHostTaskComposer(payload, instruction, projectless, requestedProjectId, workspacePath) {
+    const state = { focusComposerNonce: Date.now(), prefillPrompt: instruction, project: null };
+    if (!projectless && payload.codexProjectKind === "remote") {
+      const metadata = await readCodexProjectMetadata();
+      const remote = metadata.get(requestedProjectId);
+      requireNativeProject(remote?.projectKind === "remote"
+        && remote.hostId === payload.codexHostId
+        && remote.workspacePath === payload.codexProjectWorkspacePath);
+      state.project = { type: "remote", projectId: requestedProjectId };
+      state.codexAppMode = "codex";
+      state.prefillComposerMode = "local";
+      state.prefillRemoteExecutionHostId = remote.hostId;
+    } else if (!projectless) {
+      const target = requireNativeProject(await resolveNativeProject(requestedProjectId, workspacePath));
+      const { projectId, targetRoot, rootPaths } = target;
+      state.project = { type: "local", projectId };
+      const [canonicalTarget, primaryRoot] = await canonicalNativeRootPaths([targetRoot, rootPaths[0]]);
+      if (canonicalTarget !== primaryRoot) {
+        state.existingWorkspace = { projectId, workspaceRoot: targetRoot };
+        state.prefillComposerMode = "local";
+        state.prefillLocalExecution = true;
+        state.prefillTeam = null;
+      }
+    }
+    const opened = await requestCodexAppHost((services) => (
+      services.windowNavigation.navigateInOwnerWindow({ path: "/", state })
+    ));
+    if (!opened) throw new Error(hostText("无法打开 Codex 对话", "Could not open the Codex conversation"));
+    if (state.project) lastNativeProjectId = state.project.projectId;
   }
 
   async function ensureProjectRows() {
@@ -1267,6 +1387,13 @@
     ) return;
     pendingThreadCreation = taskId;
     try {
+      if (useCodexAppHost()) {
+        await openAppHostTaskComposer(payload, instruction, projectless, requestedProjectId, workspacePath);
+        closeTaskboard(false);
+        postToFrame({ type: "taskboard:thread-prepared", payload: { taskId } });
+        return;
+      }
+
       const bridge = window.electronBridge;
       if (!bridge || typeof bridge.sendMessageFromView !== "function") {
         throw new Error(hostText(
@@ -1284,13 +1411,7 @@
           : "";
         await waitForRemoteProject(requestedProjectId, codexHostId, codexProjectWorkspacePath);
       } else if (!projectless) {
-        const target = await resolveNativeProject(requestedProjectId, workspacePath);
-        if (!target) {
-          throw new Error(hostText(
-            "Codex 中没有映射目标项目或 worktree",
-            "The target project or worktree is not mapped in Codex",
-          ));
-        }
+        const target = requireNativeProject(await resolveNativeProject(requestedProjectId, workspacePath));
         const { projectId, targetRoot } = target;
         lastNativeProjectId = await selectNativeProject(targetRoot, projectId);
       }
@@ -1924,7 +2045,7 @@
     if (!page) page = createPage();
     const mount = findPageMount();
     if (!mount) return false;
-    const { surface, rail } = mount;
+    const { surface, rail, titlebar, mainTitlebar } = mount;
 
     let remounted = false;
     if (page.parentElement !== surface) {
@@ -1944,6 +2065,10 @@
     page.style.left = rail
       ? `${rail.getBoundingClientRect().right - surface.getBoundingClientRect().left}px`
       : "0";
+    page.style.top = titlebar
+      ? `${Math.max(0, titlebar.getBoundingClientRect().bottom - surface.getBoundingClientRect().top)}px`
+      : "";
+    mainTitlebar?.setAttribute(HIDDEN_ATTRIBUTE, "true");
     Array.from(surface.children).forEach((child) => {
       if (child !== page && child.getAttribute(OWNED_ATTRIBUTE) !== "true") {
         child.setAttribute(HIDDEN_ATTRIBUTE, "true");
@@ -1994,7 +2119,9 @@
 
     const clickable = target?.closest?.("button,a,[role='button'],[data-app-action-sidebar-thread-id]");
     if (!clickable || clickable === entry || clickable.closest(`#${ENTRY_ID}`)) return false;
-    if (clickable.closest("nav[data-app-navigation-rail]") && clickable.hasAttribute("data-sidebar-destination")) {
+    if (clickable.hasAttribute("data-sidebar-destination") && clickable.closest(
+      "nav[data-app-navigation-rail], [data-sidebar-primary-navigation]",
+    )) {
       return true;
     }
     if (!clickable.closest("aside nav[role='navigation']")) return false;

@@ -73,61 +73,83 @@ async function host(t, { tasks = [todo("448")], existing = true } = {}) {
   const emit = (data) => {
     for (const listener of [...listeners]) listener({ data, stopImmediatePropagation() {} });
   };
+  let localTurnListener;
+  async function sendRequest(hostId, method, params) {
+    codexCalls.push({ method, hostId, params: clone(params) });
+    if (method === "thread/start" || method === "thread/resume") {
+      if (params.ephemeral) {
+        assert.equal(params.ephemeral, true);
+        assert.equal(params.sandbox, "read-only");
+        assert.equal(params.approvalPolicy, "never");
+      } else persistentConversations += method === "thread/start" ? 1 : 0;
+      return { thread: { id: params.threadId ?? `thread-${codexCalls.length}`,
+        ephemeral: params.ephemeral === true, cwd: params.cwd } };
+    }
+    if (method === "turn/start") {
+      const turnId = `turn-${codexCalls.length}`;
+      let text = "Implemented and verified in the synthetic remote worker.";
+      if (params.outputSchema) {
+        const input = JSON.parse(params.input[0].text.split("\n\n").at(-1));
+        models.push({ hostId, input: clone(input) });
+        await onDecision(input);
+        text = JSON.stringify({ decision: decisions.get(input.identifier) ?? "wait" });
+      }
+      const turn = { id: turnId, status: "completed", items: [{ type: "agentMessage", text }] };
+      const notification = {
+        hostId, method: "turn/completed", params: { threadId: params.threadId, turn },
+      };
+      if (localTurnListener) localTurnListener(notification);
+      else api.handleRemoteAutomationTurnNotification(notification);
+      return { turn: { id: turnId } };
+    }
+    throw new Error(`Unexpected app-server RPC: ${method}`);
+  }
+  const dispose = { [Symbol.dispose]() {} };
+  const localAutomations = {
+    ...dispose,
+    list() {
+      codexCalls.push({ method: "list-automations", params: {} });
+      return { items: item ? [item] : [] };
+    },
+    create(params) { return saveAutomation("automation-create", params); },
+    update(params) { return saveAutomation("automation-update", params); },
+  };
+  const saveAutomation = (method, params) => {
+    codexCalls.push({ method, params: clone(params) });
+    const status = params.status ?? "ACTIVE";
+    item = {
+      ...params, id: params.id ?? "native-cron", status,
+      nextRunAt: status === "ACTIVE" ? now + request.intervalMinutes * 60_000 : null,
+    };
+    return { item };
+  };
+  const appServerManagers = {
+    open: (hostId) => ({
+      status: "ready",
+      manager: {
+        ...dispose,
+        sendRequest: (method, params) => sendRequest(hostId, method, params),
+        subscribe({ listener }) {
+          localTurnListener = listener;
+          return { [Symbol.dispose]() { localTurnListener = undefined; } };
+        },
+      },
+    }),
+  };
   const renderer = {
     Date: Clock,
+    Symbol,
+    MessageChannel: class { port1 = { close() {} }; port2 = {}; },
+    newMessagePortRpcSession: () => ({ ...dispose, services: { localAutomations, appServerManagers } }),
     window: {
-      setTimeout, clearTimeout,
+      setTimeout, clearTimeout, location: { origin: "app://-" }, postMessage() {},
       addEventListener: (_name, listener) => listeners.add(listener),
       removeEventListener: (_name, listener) => listeners.delete(listener),
       electronBridge: {
         async sendMessageFromView(message) {
-          if (message.type === "fetch") {
-            const method = message.url.split("/").at(-1);
-            const params = JSON.parse(message.body);
-            codexCalls.push({ method, params: clone(params) });
-            let body;
-            if (method === "list-automations") body = { items: item ? [item] : [] };
-            else if (method === "automation-create" || method === "automation-update") {
-              const status = params.status ?? "ACTIVE";
-              item = {
-                ...params, id: params.id ?? "native-cron", status,
-                nextRunAt: status === "ACTIVE" ? now + request.intervalMinutes * 60_000 : null,
-              };
-              body = { item };
-            } else throw new Error(`Unexpected cron RPC: ${method}`);
-            emit({ type: "fetch-response", requestId: message.requestId, status: 200,
-              bodyJsonString: JSON.stringify(body) });
-            return;
-          }
           assert.equal(message.type, "mcp-request");
           const { method, params, id } = message.request;
-          codexCalls.push({ method, hostId: message.hostId, params: clone(params) });
-          let result;
-          if (method === "thread/start" || method === "thread/resume") {
-            if (params.ephemeral) {
-              assert.equal(params.ephemeral, true);
-              assert.equal(params.sandbox, "read-only");
-              assert.equal(params.approvalPolicy, "never");
-            } else persistentConversations += method === "thread/start" ? 1 : 0;
-            result = { thread: { id: params.threadId ?? `thread-${codexCalls.length}`,
-              ephemeral: params.ephemeral === true, cwd: params.cwd } };
-          } else if (method === "turn/start") {
-            const turnId = `turn-${codexCalls.length}`;
-            let text = "Implemented and verified in the synthetic remote worker.";
-            if (params.outputSchema) {
-              const input = JSON.parse(params.input[0].text.split("\n\n").at(-1));
-              models.push({ hostId: message.hostId, input: clone(input) });
-              await onDecision(input);
-              text = JSON.stringify({ decision: decisions.get(input.identifier) ?? "wait" });
-            }
-            const turn = { id: turnId, status: "completed", items: [{ type: "agentMessage", text }] };
-            // Exercise the real early-completion notification/waiter path.
-            api.handleRemoteAutomationTurnNotification({
-              hostId: message.hostId, method: "turn/completed",
-              params: { threadId: params.threadId, turn },
-            });
-            result = { turn: { id: turnId } };
-          } else throw new Error(`Unexpected app-server RPC: ${method}`);
+          const result = await sendRequest(message.hostId, method, params);
           emit({ type: "mcp-response", hostId: message.hostId, message: { id, result } });
         },
       },
@@ -187,8 +209,12 @@ async function host(t, { tasks = [todo("448")], existing = true } = {}) {
     console: { error: (message) => errors.push(message) }, process: { pid: 448 },
     automationPoliciesPath, taskboardBaseUrl: "http://taskboard.test/isolated",
     taskConversationAppServerTimeoutMs: 30_000, remoteAutomationTurnTimeoutMs: 30 * 60_000,
-    codexAutomationRequestSequence: 0, codexAppServerRequestSequence: 0,
-    codexAutomationMethods: new Set(["list-automations", "automation-create", "automation-update"]),
+    codexAppServerRequestSequence: 0, codexAppHostClientSource: "",
+    codexAutomationMethods: new Map([
+      ["list-automations", "list"],
+      ["automation-create", "create"],
+      ["automation-update", "update"],
+    ]),
     quotaPolicyRecords: records, quotaPolicyQueues: new Map(), quotaPolicyTimers: new Map(),
     quotaPolicyCdps: new Set(), restoredQuotaPolicyCdps: new WeakSet(),
     quotaPolicyRestorePromises: new WeakMap(), remoteAutomationTurnWaiters: new Map(),
